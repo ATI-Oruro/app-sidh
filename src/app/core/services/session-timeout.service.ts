@@ -91,7 +91,7 @@ export class SessionTimeoutService {
     this.stop();
     this.toast.warning(
       'Sesión cerrada por inactividad',
-      'Por seguridad (PISI), su sesión se cerró automáticamente.'
+      'Por seguridad, su sesión se cerró automáticamente.'
     );
     this.auth.logout(true).subscribe();
   }

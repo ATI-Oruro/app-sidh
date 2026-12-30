@@ -11,8 +11,7 @@ import { SessionTimeoutService } from '../../../core/services/session-timeout.se
         <div class="modal-card">
           <h3 id="timeout-title">Su sesión está por expirar</h3>
           <p>
-            Por normativa de seguridad institucional (PISI), su sesión se cerrará
-            automáticamente por inactividad en
+            Por seguridad, su sesión se cerrará automáticamente por inactividad en
             <strong>{{ timeout.remainingSeconds() }} segundos</strong>.
           </p>
           <div class="modal-actions">

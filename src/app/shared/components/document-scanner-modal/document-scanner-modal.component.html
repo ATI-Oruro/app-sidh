@@ -1,0 +1,242 @@
+<div class="scanner-backdrop" role="dialog" aria-modal="true" aria-label="Escáner de documento físico">
+  <div class="scanner-shell">
+    <!-- Encabezado -->
+    <header class="scanner-header">
+      <div>
+        <h3>Escáner de Respaldo Físico</h3>
+        <span class="scanner-sub">
+          @if (step() === 'camera') {
+            Encuadra la hoja completa dentro del marco guía
+          } @else if (step() === 'crop') {
+            Arrastra las 4 esquinas para ajustar el contorno de la hoja
+          } @else {
+            Revisa la nitidez antes de adjuntar el respaldo
+          }
+        </span>
+      </div>
+      <button type="button" class="close-btn" (click)="close()" aria-label="Cerrar escáner">✕</button>
+    </header>
+
+    <!-- PASO 1: CÁMARA EN VIVO CON MARCO GUÍA + FLASH -->
+    @if (step() === 'camera') {
+      <div class="camera-body">
+        @if (cameraError(); as err) {
+          <div class="camera-fallback">
+            <p class="fb-msg">{{ err }}</p>
+            <label class="btn btn-primary">
+              <span>Seleccionar foto o PDF del dispositivo</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                capture="environment"
+                (change)="onFallbackFileSelected($event)"
+                hidden
+              />
+            </label>
+          </div>
+        } @else {
+          <div class="video-stage">
+            <video #videoEl autoplay playsinline muted class="live-video"></video>
+            <div class="guide-overlay">
+              <div class="guide-frame" [class.landscape]="orientation() === 'landscape'">
+                <span class="c tl"></span>
+                <span class="c tr"></span>
+                <span class="c br"></span>
+                <span class="c bl"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="camera-controls">
+            <div class="ctrl-left">
+              <button
+                type="button"
+                class="tool-btn"
+                (click)="orientation.set(orientation() === 'portrait' ? 'landscape' : 'portrait')"
+                title="Cambiar orientación del marco"
+              >
+                {{ orientation() === 'portrait' ? 'Vertical' : 'Horizontal' }}
+              </button>
+              @if (torchSupported()) {
+                <button
+                  type="button"
+                  class="tool-btn"
+                  [class.active]="torchOn()"
+                  (click)="toggleTorch()"
+                >
+                  {{ torchOn() ? 'Flash ON' : 'Flash' }}
+                </button>
+              }
+            </div>
+
+            <button
+              type="button"
+              class="shutter-btn"
+              (click)="capturePhoto()"
+              [disabled]="!cameraReady()"
+              aria-label="Tomar fotografía"
+            >
+              <span class="shutter-inner"></span>
+            </button>
+
+            <div class="ctrl-right">
+              <label class="tool-btn">
+                <span>Galería</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                  (change)="onFallbackFileSelected($event)"
+                  hidden
+                />
+              </label>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- PASO 2: AJUSTE DE 4 ESQUINAS (CORRECCIÓN DE PERSPECTIVA) -->
+    @if (step() === 'crop') {
+      <div class="crop-body">
+        <div
+          #cropStageEl
+          class="crop-stage"
+          (pointermove)="onStagePointerMove($event)"
+          (pointerup)="endCornerDrag()"
+          (pointercancel)="endCornerDrag()"
+        >
+          @if (capturedUrl(); as src) {
+            <img [src]="src" alt="Captura del documento" class="crop-image" draggable="false" />
+          }
+
+          <svg class="crop-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <polygon [attr.points]="polygonPoints()" class="crop-poly" />
+          </svg>
+
+          <button
+            type="button"
+            class="corner-handle"
+            [style.left.%]="corners().tl.x * 100"
+            [style.top.%]="corners().tl.y * 100"
+            (pointerdown)="startCornerDrag('tl', $event)"
+            aria-label="Esquina superior izquierda"
+          ></button>
+          <button
+            type="button"
+            class="corner-handle"
+            [style.left.%]="corners().tr.x * 100"
+            [style.top.%]="corners().tr.y * 100"
+            (pointerdown)="startCornerDrag('tr', $event)"
+            aria-label="Esquina superior derecha"
+          ></button>
+          <button
+            type="button"
+            class="corner-handle"
+            [style.left.%]="corners().br.x * 100"
+            [style.top.%]="corners().br.y * 100"
+            (pointerdown)="startCornerDrag('br', $event)"
+            aria-label="Esquina inferior derecha"
+          ></button>
+          <button
+            type="button"
+            class="corner-handle"
+            [style.left.%]="corners().bl.x * 100"
+            [style.top.%]="corners().bl.y * 100"
+            (pointerdown)="startCornerDrag('bl', $event)"
+            aria-label="Esquina inferior izquierda"
+          ></button>
+        </div>
+
+        <div class="scanner-actions">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="retakePhoto()">
+            Repetir foto
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="resetCorners()">
+            Restablecer
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="processDocument()"
+            [disabled]="processing()"
+          >
+            {{ processing() ? 'Procesando...' : 'Recortar y mejorar →' }}
+          </button>
+        </div>
+      </div>
+    }
+
+    <!-- PASO 3: VISTA PREVIA MEJORADA + CONTROL DE NITIDEZ -->
+    @if (step() === 'preview') {
+      <div class="preview-body">
+        @if (qualityReport(); as q) {
+          <div class="quality-banner" [class.warn]="q.status === 'warn'">
+            <span>{{ q.status === 'ok' ? '✓' : '!' }} {{ q.message }}</span>
+          </div>
+        }
+
+        <div class="filter-pills">
+          <button
+            type="button"
+            class="filter-pill"
+            [class.active]="filterMode() === 'magic'"
+            (click)="setFilterMode('magic')"
+            [disabled]="processing()"
+          >
+            Escáner Mágico
+          </button>
+          <button
+            type="button"
+            class="filter-pill"
+            [class.active]="filterMode() === 'bw'"
+            (click)="setFilterMode('bw')"
+            [disabled]="processing()"
+          >
+            Blanco y Negro
+          </button>
+          <button
+            type="button"
+            class="filter-pill"
+            [class.active]="filterMode() === 'original'"
+            (click)="setFilterMode('original')"
+            [disabled]="processing()"
+          >
+            Original
+          </button>
+          <button
+            type="button"
+            class="filter-pill"
+            (click)="rotatePreview()"
+            [disabled]="processing()"
+            title="Rotar 90 grados"
+          >
+            ↻ Rotar 90°
+          </button>
+        </div>
+
+        <div class="preview-stage">
+          @if (previewUrl(); as pUrl) {
+            <img [src]="pUrl" alt="Documento escaneado y mejorado" class="preview-img" />
+          }
+        </div>
+
+        <div class="scanner-actions">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="backToCrop()">
+            ← Ajustar esquinas
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="retakePhoto()">
+            Repetir foto
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="confirmScannedDocument()"
+            [disabled]="processing()"
+          >
+            {{ processing() ? 'Guardando...' : 'Usar este respaldo' }}
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>

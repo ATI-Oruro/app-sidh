@@ -2,7 +2,7 @@
   <div class="page-header">
     <div>
       <h1 class="page-title">Estadísticas Hoteleras</h1>
-      <p class="page-subtitle">Formulario mensual oficial (entrega antes del día 6 del mes siguiente).</p>
+      <p class="page-subtitle">Formulario mensual oficial (entrega hasta el día 6 a las 12:00 PM del mes siguiente).</p>
     </div>
     @if (sheet()) {
       <button type="button" class="btn btn-primary btn-sm" (click)="verPdf()" [disabled]="generatingPdf()">
@@ -344,7 +344,7 @@
             <span><strong>I</strong> = INGRESO (ENTRADA) · <strong>P</strong> = PERMANENTES (PERNOCTACIÓN)</span>
           </div>
           <p class="ref-legal">
-            ESTE FORMULARIO DEBE SER ENTREGADO A LA REPRESENTACIÓN REGIONAL DE LA SECRETARÍA NACIONAL DE TURISMO ANTES DEL DÍA 6 DEL MES SIGUIENTE.
+            ESTE FORMULARIO DEBE SER ENTREGADO A LA REPRESENTACIÓN REGIONAL DE LA SECRETARÍA NACIONAL DE TURISMO HASTA EL DÍA 6 A LAS 12:00 PM DEL MES SIGUIENTE.
           </p>
         </div>
 
@@ -437,15 +437,22 @@
             }
           </button>
         } @else {
-          <div class="respaldo-drop mt-2" (drop)="onFileDrop($event)" (dragover)="onDragOver($event)">
+          <button
+            type="button"
+            class="btn btn-primary btn-block mt-2 mb-1"
+            (click)="scannerOpen.set(true)"
+          >
+            Escanear formulario con cámara (recorte y nitidez)
+          </button>
+
+          <div class="respaldo-drop" (drop)="onFileDrop($event)" (dragover)="onDragOver($event)">
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp,application/pdf"
-              capture="environment"
               (change)="onFileSelected($event)"
-              aria-label="Tomar foto o subir PDF del formulario físico"
+              aria-label="Subir foto existente o PDF del formulario físico"
             />
-            <p class="drop-title">Toca aquí para tomar foto del formulario o subir PDF</p>
+            <p class="drop-title">O subir foto existente / PDF desde tu dispositivo</p>
             <p class="drop-sub">JPG, PNG, WEBP o PDF · Máximo {{ maxRespaldoMb }} MB</p>
           </div>
         }
@@ -454,6 +461,14 @@
   }
 
   <!-- HISTORIAL DEL USUARIO (GERENTE / DEPENDIENTE) -->
+  @if (scannerOpen()) {
+    <app-document-scanner-modal
+      defaultOrientation="landscape"
+      filePrefix="estadistica_hotelera"
+      (scanned)="onScannedFile($event)"
+      (cancelled)="scannerOpen.set(false)"
+    />
+  }
   @if (!isAdmin() && historial().length > 0) {
     <section class="data-panel">
       <div class="data-toolbar">

@@ -14,7 +14,7 @@ import { PasswordStrengthComponent } from '../../../shared/components/password-s
     <div class="page-header">
       <div>
         <h1 class="page-title">Cambiar Contraseña</h1>
-        <p class="page-subtitle">Actualice su clave cumpliendo la política de seguridad PISI.</p>
+        <p class="page-subtitle">Actualice su contraseña para mantener su cuenta protegida.</p>
       </div>
     </div>
 

@@ -36,6 +36,7 @@ import {
   getTodayLaPazISO,
   getYesterdayLaPazISO,
 } from '../../../core/utils/date-bo.util';
+import { DocumentScannerModalComponent } from '../../../shared/components/document-scanner-modal/document-scanner-modal.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import {
   SearchableSelectComponent,
@@ -67,6 +68,7 @@ function normalizeText(str: string): string {
     ReactiveFormsModule,
     FormsModule,
     RouterLink,
+    DocumentScannerModalComponent,
     StatusBadgeComponent,
     SearchableSelectComponent,
     FechaBoPipe,
@@ -88,6 +90,7 @@ export class ParteDiariaFormComponent implements OnInit, OnDestroy {
   // Flujo en 3 pasos
   readonly step = signal<1 | 2 | 3>(1);
   readonly declaracionVeracidad = signal(false);
+  readonly scannerOpen = signal(false);
 
   // Fechas oficiales America/La_Paz (solo Ayer y Hoy)
   readonly hoy = getTodayLaPazISO();
@@ -863,6 +866,11 @@ export class ParteDiariaFormComponent implements OnInit, OnDestroy {
   }
 
   // --- Respaldo físico obligatorio ---
+  onScannedFile(file: File): void {
+    this.scannerOpen.set(false);
+    this.setRespaldoFile(file);
+  }
+
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];

@@ -250,7 +250,7 @@ export class EstadisticaHoteleraPdfService {
     doc.setFontSize(6.2);
     doc.setTextColor(71, 85, 105);
     const legalNote = doc.splitTextToSize(
-      'ESTE FORMULARIO DEBE SER ENTREGADO A LA REPRESENTACIÓN REGIONAL DE LA SECRETARÍA NACIONAL DE TURISMO ANTES DEL DÍA 6 DEL MES SIGUIENTE.',
+      'ESTE FORMULARIO DEBE SER ENTREGADO A LA REPRESENTACIÓN REGIONAL DE LA SECRETARÍA NACIONAL DE TURISMO HASTA EL DÍA 6 A LAS 12:00 PM DEL MES SIGUIENTE.',
       76
     );
     doc.text(legalNote, margin, footerY + 12.5);

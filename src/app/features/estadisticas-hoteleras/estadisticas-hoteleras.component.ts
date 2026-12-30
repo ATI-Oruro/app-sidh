@@ -23,6 +23,7 @@ import {
   buildDynamicEstadisticaSheet,
 } from '../../core/utils/estadistica-sheet.util';
 import { getCategoriaLabel } from '../../core/validators/sidh.validators';
+import { DocumentScannerModalComponent } from '../../shared/components/document-scanner-modal/document-scanner-modal.component';
 import { FechaBoPipe } from '../../shared/pipes/fecha-bo.pipe';
 
 const MESES = [
@@ -46,7 +47,7 @@ const FORM_NUM_STORAGE_PREFIX = 'sidh_est_num_';
 @Component({
   selector: 'app-estadisticas-hoteleras',
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, FechaBoPipe],
+  imports: [ReactiveFormsModule, FormsModule, DocumentScannerModalComponent, FechaBoPipe],
   templateUrl: './estadisticas-hoteleras.component.html',
   styleUrl: './estadisticas-hoteleras.component.scss',
 })
@@ -82,6 +83,7 @@ export class EstadisticasHotelerasComponent implements OnInit, OnDestroy {
   readonly generatingPdf = signal(false);
 
   // Respaldo seleccionado para subir
+  readonly scannerOpen = signal(false);
   readonly selectedFile = signal<File | null>(null);
   readonly localPreviewUrl = signal<string | null>(null);
 
@@ -113,8 +115,8 @@ export class EstadisticasHotelerasComponent implements OnInit, OnDestroy {
 
   readonly periodRuleHint = computed(() => {
     const maxMesLabel = this.getMesNombre(this.maxAllowedPeriod.mes);
-    if (this.maxAllowedPeriod.antesDelSeis) {
-      return `Hasta el día 5 puedes generar hasta ${maxMesLabel} ${this.maxAllowedPeriod.anio} (no se permite seleccionar un mes posterior antes del día 6).`;
+    if (this.maxAllowedPeriod.enPlazoMesAnterior) {
+      return `Hasta el día 6 a las 12:00 PM puedes generar hasta ${maxMesLabel} ${this.maxAllowedPeriod.anio} (plazo de entrega del mes anterior).`;
     }
     return `Puedes seleccionar hasta el mes vigente (${maxMesLabel} ${this.maxAllowedPeriod.anio}). No se permiten meses futuros.`;
   });
@@ -181,24 +183,39 @@ export class EstadisticasHotelerasComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Regla del día 6:
-   * - Nunca se permite seleccionar un mes posterior al vigente.
-   * - Días 1..5 (antes del día 6): máximo seleccionable = mes anterior.
-   * - Desde el día 6 en adelante: máximo seleccionable = mes vigente.
+   * Regla de plazo oficial (America/La_Paz):
+   * - Plazo límite de entrega del mes anterior: hasta el día 6 a las 12:00:00 PM.
+   * - Mientras no haya pasado el día 6 a las 12:00 PM: máximo seleccionable = mes anterior.
+   * - Desde el día 6 a las 12:00 PM en adelante: máximo seleccionable = mes vigente (nunca meses futuros).
    */
-  private computeMaxAllowedPeriod(): { anio: number; mes: number; antesDelSeis: boolean } {
-    const now = new Date();
-    let anio = now.getFullYear();
-    let mes = now.getMonth() + 1;
-    const antesDelSeis = now.getDate() < 6;
-    if (antesDelSeis) {
+  private computeMaxAllowedPeriod(): {
+    anio: number;
+    mes: number;
+    enPlazoMesAnterior: boolean;
+  } {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/La_Paz',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      hour12: false,
+    }).formatToParts(new Date());
+
+    let anio = Number(parts.find((p) => p.type === 'year')?.value ?? new Date().getFullYear());
+    let mes = Number(parts.find((p) => p.type === 'month')?.value ?? new Date().getMonth() + 1);
+    const dia = Number(parts.find((p) => p.type === 'day')?.value ?? new Date().getDate());
+    const hora = Number(parts.find((p) => p.type === 'hour')?.value ?? new Date().getHours());
+
+    const enPlazoMesAnterior = dia < 6 || (dia === 6 && hora < 12);
+    if (enPlazoMesAnterior) {
       mes -= 1;
       if (mes === 0) {
         mes = 12;
         anio -= 1;
       }
     }
-    return { anio, mes, antesDelSeis };
+    return { anio, mes, enPlazoMesAnterior };
   }
 
   private buildAllowedYears(): number[] {
@@ -437,6 +454,11 @@ export class EstadisticasHotelerasComponent implements OnInit, OnDestroy {
   }
 
   // --- Carga y visualización del respaldo físico ---
+  onScannedFile(file: File): void {
+    this.scannerOpen.set(false);
+    this.setFile(file);
+  }
+
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];

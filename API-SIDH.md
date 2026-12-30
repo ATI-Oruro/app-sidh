@@ -554,18 +554,43 @@ Genera el reporte equivalente al formulario físico para una fecha y establecimi
 
 Genera automáticamente el formulario oficial mensual **Estadísticas Hoteleras** (Secciones A, B, C, Matriz `Días 1..31 × Nacionalidades [I/P]` y cuadro `RESUMEN` Nacionales vs. Extranjeros) a partir de las **Partes Diarias `ENVIADA`** y la capacidad de habitaciones (`total_plazas_camas`) del establecimiento.
 
-- **Plazo límite legal**: hasta el **día 5 del mes siguiente a las `23:59:59`** (hora `America/La_Paz`). Pasada esa fecha/hora devuelve `422 PLAZO_VENCIDO`.
+- **Plazo límite legal**: hasta el **día 6 del mes siguiente a las `12:00:00` (mediodía, hora `America/La_Paz`)**. Pasada esa fecha/hora devuelve `422 PLAZO_VENCIDO`.
 - **Seguridad del respaldo**: mismas garantías criptográficas (`magic bytes`, `SHA-256` único global cruzado con Partes Diarias, `HMAC-SHA256` y metadatos).
 
 | Método | Ruta | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/v1/estadisticas-hoteleras/previsualizar/{establecimiento_id}?anio=2026&mes=8` | `ADMIN`, `GERENTE_PROPIETARIO`, `DEPENDIENTE` | Calcula en tiempo real la matriz completa, `plazo_limite_entrega`, `en_plazo` y `segundos_restantes` antes de confirmar. |
-| `POST` | `/api/v1/estadisticas-hoteleras` | `GERENTE_PROPIETARIO`, `DEPENDIENTE` | Genera y guarda el snapshot mensual (`1` por establecimiento/año/mes). Solo requiere `id_establecimiento`, `anio`, `mes`, `ciudad`, `empleados_permanentes`, `empleados_eventuales`. |
+| `POST` | `/api/v1/estadisticas-hoteleras` | `GERENTE_PROPIETARIO`, `DEPENDIENTE` | Genera y guarda el snapshot mensual (`1` por establecimiento/año/mes). Acepta `id_establecimiento`, `anio`, `mes`, `ciudad`, `empleados_permanentes`, `empleados_eventuales`, `numero_formulario` (`string \| null`, máx. 20) y `observaciones`. |
 | `POST` | `/api/v1/estadisticas-hoteleras/{id}/respaldo` | `GERENTE_PROPIETARIO`, `DEPENDIENTE` | Adjunta respaldo físico (`multipart/form-data`, campo `file`: JPG/PNG/WEBP/PDF) con SHA-256 + HMAC. |
 | `GET` | `/api/v1/estadisticas-hoteleras/{id}/respaldo` | `ADMIN`, `GERENTE_PROPIETARIO`, `DEPENDIENTE` | Descarga/previsualiza el archivo binario original (`responseType: 'blob'`). |
 | `GET` | `/api/v1/estadisticas-hoteleras/{id}/verificar-respaldo` | `ADMIN`, `GERENTE_PROPIETARIO` | Audita la integridad criptográfica (`integro: true/false`). |
 | `GET` | `/api/v1/estadisticas-hoteleras` | `ADMIN`, `GERENTE_PROPIETARIO`, `DEPENDIENTE` | Lista estadísticas generadas (filtros: `establecimiento_id`, `anio`, `mes`). |
 | `GET` | `/api/v1/estadisticas-hoteleras/{id}` | `ADMIN`, `GERENTE_PROPIETARIO`, `DEPENDIENTE` | Obtiene una estadística mensual completa con `datos_calculados`. |
+
+---
+
+### 4.9 Flujo 6 — Gestión de Usuarios Administradores (`/api/v1/admins`)
+
+Disponible exclusivamente para usuarios con rol **`ADMIN`** (tanto el administrador inicial como los nuevos administradores creados).
+
+| Método | Ruta | Acceso | Descripción |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/admins` | `ADMIN` | Crea un nuevo usuario `ADMIN` activo (`correo`, `password` con política PISI). |
+| `GET` | `/api/v1/admins` | `ADMIN` | Lista todos los administradores registrados (`id`, `correo`, `rol`, `estado`, `ultimo_acceso`, `creado_en`). |
+| `PATCH` | `/api/v1/admins/{admin_id}/estado` | `ADMIN` | Cambia el estado (`ACTIVO` \| `SUSPENDIDO`) de otro administrador (no permite auto-suspensión). |
+
+---
+
+### 4.10 Flujo 7 — Reportes Estadísticos para Administradores (`/api/v1/reportes`)
+
+Endpoints analíticos exclusivos para rol **`ADMIN`** diseñados para alimentar directamente gráficos de **Barras**, **Torta/Dona** y **Líneas** en Angular 22 (Chart.js / ApexCharts / ECharts). Todos aceptan filtros opcionales `?fecha_inicio=YYYY-MM-DD&fecha_fin=YYYY-MM-DD&id_establecimiento=...`.
+
+| Método | Ruta | Gráficos / Datos que devuelve |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/reportes/dashboard` | Consolidado completo: `kpis`, `barras_movimientos_por_fecha`, `torta_origen_huespedes` (Nacionales vs Extranjeros), `torta_departamentos_bolivia`, `barras_top_nacionalidades`, `barras_por_tipo_establecimiento`, `lineas_afluencia_diaria` y `lineas_tendencia_mensual`. También acepta `id_tipoestablecimiento` e `id_categoria`. |
+| `GET` | `/api/v1/reportes/movimientos` | Serie diaria de `ingresos`, `salidas`, `permanencias`, `nacionales` y `extranjeros` (**Gráfico de Barras / Líneas**). |
+| `GET` | `/api/v1/reportes/afluencia-origen` | `torta_origen`, `torta_departamentos_bolivia`, `torta_estados_civiles` (**Gráficos de Torta/Dona**) y `barras_nacionalidades` (**Gráfico de Barras**). |
+| `GET` | `/api/v1/reportes/lineas` | `afluencia_diaria` (`fecha`, `nacionales`, `extranjeros`, `total`) y `tendencia_mensual` (`periodo: YYYY-MM`, `ingresos`, `salidas`, `permanencias`, `nacionales`, `extranjeros`) (**Gráficos de Líneas**). |
 
 ---
 

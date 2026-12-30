@@ -411,3 +411,79 @@ export interface EstadisticaPrevisualizacionResponse {
   estadistica?: EstadisticaHotelera | null;
   [key: string]: unknown;
 }
+
+// --- Gestión de Múltiples Administradores (Flujo 6) ---
+export interface AdminUsuario {
+  id: number;
+  correo: string;
+  rol: Rol;
+  estado: EstadoUsuario;
+  ultimo_acceso: string | null;
+  creado_en: string;
+}
+
+export interface AdminCreateRequest {
+  correo: string;
+  password: string;
+}
+
+export interface AdminEstadoUpdate {
+  estado: 'ACTIVO' | 'SUSPENDIDO';
+}
+
+// --- Reportes Estadísticos para Administradores (Flujo 7) ---
+export interface ReportesFiltros {
+  fecha_inicio?: string | null;
+  fecha_fin?: string | null;
+  id_establecimiento?: number | null;
+  id_tipoestablecimiento?: number | null;
+  id_categoria?: number | null;
+}
+
+export interface ReporteSerieFecha {
+  fecha: string;
+  ingresos: number;
+  salidas: number;
+  permanencias: number;
+  nacionales?: number;
+  extranjeros?: number;
+}
+
+export interface ReporteSegmento {
+  etiqueta?: string;
+  label?: string;
+  nombre?: string;
+  categoria?: string;
+  cantidad?: number;
+  valor?: number;
+  total?: number;
+  porcentaje?: number;
+}
+
+export interface ReporteLineaDiaria {
+  fecha: string;
+  nacionales: number;
+  extranjeros: number;
+  total: number;
+}
+
+export interface ReporteTendenciaMensual {
+  periodo: string;
+  ingresos: number;
+  salidas: number;
+  permanencias: number;
+  nacionales: number;
+  extranjeros: number;
+}
+
+export interface ReporteDashboardResponse {
+  kpis?: Record<string, number | string | null>;
+  barras_movimientos_por_fecha?: ReporteSerieFecha[];
+  torta_origen_huespedes?: ReporteSegmento[];
+  torta_departamentos_bolivia?: ReporteSegmento[];
+  barras_top_nacionalidades?: ReporteSegmento[];
+  barras_por_tipo_establecimiento?: ReporteSegmento[];
+  lineas_afluencia_diaria?: ReporteLineaDiaria[];
+  lineas_tendencia_mensual?: ReporteTendenciaMensual[];
+  [key: string]: unknown;
+}

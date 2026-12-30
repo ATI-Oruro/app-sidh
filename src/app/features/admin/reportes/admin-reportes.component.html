@@ -1,0 +1,198 @@
+<div class="rep-wrapper">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Reportes Estadísticos</h1>
+      <p class="page-subtitle">Análisis de movimientos, origen de huéspedes y ocupación departamental.</p>
+    </div>
+    <div class="preset-pills">
+      <button type="button" class="btn btn-secondary btn-sm" (click)="aplicarRangoRapido(7)">7 días</button>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="aplicarRangoRapido(30)">30 días</button>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="aplicarRangoRapido('mes')">Este mes</button>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="aplicarRangoRapido('todo')">Todo</button>
+      @if (data()) {
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          (click)="exportarPdf()"
+          [disabled]="exportingPdf()"
+        >
+          {{ exportingPdf() ? 'Generando PDF...' : 'Exportar PDF' }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- FILTROS -->
+  <section class="card mb-2">
+    <div class="filters-grid">
+      <div class="form-group">
+        <label class="form-label" for="rep-ini">Desde</label>
+        <input id="rep-ini" type="date" class="form-control" [(ngModel)]="fechaInicio" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="rep-fin">Hasta</label>
+        <input id="rep-fin" type="date" class="form-control" [(ngModel)]="fechaFin" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="rep-est">Establecimiento</label>
+        <select id="rep-est" class="form-select" [(ngModel)]="idEstablecimiento">
+          <option [ngValue]="null">Todos</option>
+          @for (est of establecimientos(); track est.id) {
+            <option [ngValue]="est.id">{{ est.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="rep-tipo">Tipo</label>
+        <select id="rep-tipo" class="form-select" [(ngModel)]="idTipoEstablecimiento">
+          <option [ngValue]="null">Todos</option>
+          @for (t of catalogos.tiposEstablecimiento(); track t.id) {
+            <option [ngValue]="t.id">{{ getTipoLabel(t) }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="rep-cat">Categoría</label>
+        <select id="rep-cat" class="form-select" [(ngModel)]="idCategoria">
+          <option [ngValue]="null">Todas</option>
+          @for (c of catalogos.categorias(); track c.id) {
+            <option [ngValue]="c.id">{{ getCatLabel(c) }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="filter-actions">
+      <button type="button" class="btn btn-secondary btn-sm" (click)="limpiarFiltros()" [disabled]="loading()">
+        Limpiar
+      </button>
+      <button type="button" class="btn btn-primary btn-sm" (click)="cargarReportes()" [disabled]="loading()">
+        {{ loading() ? 'Actualizando...' : 'Aplicar filtros' }}
+      </button>
+    </div>
+  </section>
+
+  @if (loading() && !data()) {
+    <div class="card empty-state">Cargando reportes estadísticos...</div>
+  } @else if (data(); as d) {
+    <!-- KPIs -->
+    @if (kpiCards().length > 0) {
+      <div class="kpi-grid mb-2">
+        @for (k of kpiCards(); track k.label) {
+          <div class="kpi-card" [class]="'kpi-card accent-' + (k.accent || 'default')">
+            <span class="kpi-label">{{ k.label }}</span>
+            <span class="kpi-value">{{ k.value }}</span>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- GRÁFICO PRINCIPAL: MOVIMIENTOS POR FECHA -->
+    <section class="chart-card mb-2">
+      <div class="chart-head">
+        <h2>Movimientos por Fecha</h2>
+        <span>Ingresos, permanencias y salidas diarias</span>
+      </div>
+      @if ((d.barras_movimientos_por_fecha?.length ?? 0) > 0) {
+        <div class="chart-box tall">
+          <canvas #movimientosCanvas></canvas>
+        </div>
+      } @else {
+        <p class="no-data">Sin movimientos registrados en el período seleccionado.</p>
+      }
+    </section>
+
+    <!-- FILA DE TORTAS / DONAS -->
+    <div class="charts-grid-2 mb-2">
+      <section class="chart-card">
+        <div class="chart-head">
+          <h2>Origen de Huéspedes</h2>
+          <span>Nacionales vs. Extranjeros</span>
+        </div>
+        @if ((d.torta_origen_huespedes?.length ?? 0) > 0) {
+          <div class="chart-box">
+            <canvas #origenCanvas></canvas>
+          </div>
+        } @else {
+          <p class="no-data">Sin datos para este período.</p>
+        }
+      </section>
+
+      <section class="chart-card">
+        <div class="chart-head">
+          <h2>Procedencia Nacional (Departamentos)</h2>
+          <span>Distribución por departamento de Bolivia</span>
+        </div>
+        @if ((d.torta_departamentos_bolivia?.length ?? 0) > 0) {
+          <div class="chart-box">
+            <canvas #departamentosCanvas></canvas>
+          </div>
+        } @else {
+          <p class="no-data">Sin datos de procedencia nacional.</p>
+        }
+      </section>
+    </div>
+
+    <!-- FILA DE BARRAS: NACIONALIDADES Y TIPOS DE ESTABLECIMIENTO -->
+    <div class="charts-grid-2 mb-2">
+      <section class="chart-card">
+        <div class="chart-head">
+          <h2>Top Nacionalidades</h2>
+          <span>Países con mayor afluencia</span>
+        </div>
+        @if ((d.barras_top_nacionalidades?.length ?? 0) > 0) {
+          <div class="chart-box">
+            <canvas #nacionalidadesCanvas></canvas>
+          </div>
+        } @else {
+          <p class="no-data">Sin nacionalidades registradas.</p>
+        }
+      </section>
+
+      <section class="chart-card">
+        <div class="chart-head">
+          <h2>Ingresos por Tipo de Establecimiento</h2>
+          <span>Hoteles, Hostales, Residenciales, Alojamientos</span>
+        </div>
+        @if ((d.barras_por_tipo_establecimiento?.length ?? 0) > 0) {
+          <div class="chart-box">
+            <canvas #tiposEstCanvas></canvas>
+          </div>
+        } @else {
+          <p class="no-data">Sin datos por tipo de establecimiento.</p>
+        }
+      </section>
+    </div>
+
+    <!-- FILA DE GRÁFICOS DE LÍNEAS -->
+    <div class="charts-grid-2">
+      <section class="chart-card">
+        <div class="chart-head">
+          <h2>Afluencia Diaria</h2>
+          <span>Evolución de huéspedes nacionales, extranjeros y total</span>
+        </div>
+        @if ((d.lineas_afluencia_diaria?.length ?? 0) > 0) {
+          <div class="chart-box">
+            <canvas #afluenciaLineaCanvas></canvas>
+          </div>
+        } @else {
+          <p class="no-data">Sin datos de afluencia diaria.</p>
+        }
+      </section>
+
+      <section class="chart-card">
+        <div class="chart-head">
+          <h2>Tendencia Mensual</h2>
+          <span>Evolución mensual de ingresos, permanencias y salidas</span>
+        </div>
+        @if ((d.lineas_tendencia_mensual?.length ?? 0) > 0) {
+          <div class="chart-box">
+            <canvas #tendenciaMensualCanvas></canvas>
+          </div>
+        } @else {
+          <p class="no-data">Sin datos de tendencia mensual.</p>
+        }
+      </section>
+    </div>
+  }
+</div>

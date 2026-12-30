@@ -66,6 +66,22 @@ export const routes: Routes = [
               ),
             title: 'Dependientes — SIDH Oruro',
           },
+          {
+            path: 'administradores',
+            loadComponent: () =>
+              import('./features/admin/admins/admin-usuarios.component').then(
+                (m) => m.AdminUsuariosComponent
+              ),
+            title: 'Administradores — SIDH Oruro',
+          },
+          {
+            path: 'reportes',
+            loadComponent: () =>
+              import('./features/admin/reportes/admin-reportes.component').then(
+                (m) => m.AdminReportesComponent
+              ),
+            title: 'Reportes Estadísticos — SIDH Oruro',
+          },
           { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
         ],
       },

@@ -287,15 +287,22 @@
             <button type="button" class="btn btn-secondary btn-sm" (click)="clearFile()">Cambiar</button>
           </div>
         } @else {
+          <button
+            type="button"
+            class="btn btn-primary btn-block mb-1"
+            (click)="scannerOpen.set(true)"
+          >
+            Escanear formulario con cámara (recorte y nitidez)
+          </button>
+
           <div class="respaldo-drop mb-2" (drop)="onFileDrop($event)" (dragover)="onDragOver($event)">
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp,application/pdf"
-              capture="environment"
               (change)="onFileSelected($event)"
-              aria-label="Tomar foto o elegir PDF del formulario físico"
+              aria-label="Subir foto existente o PDF del formulario físico"
             />
-            <p class="drop-title">Toca aquí para tomar foto o subir PDF</p>
+            <p class="drop-title">O subir foto existente / PDF desde tu dispositivo</p>
             <p class="drop-sub">JPG, PNG, WEBP o PDF · Máximo {{ maxRespaldoMb }} MB</p>
           </div>
         }
@@ -345,6 +352,14 @@
 </div>
 
 <!-- MODAL DE HUÉSPED (CREAR / VER / EDITAR) -->
+@if (scannerOpen()) {
+  <app-document-scanner-modal
+    defaultOrientation="portrait"
+    filePrefix="parte_diaria"
+    (scanned)="onScannedFile($event)"
+    (cancelled)="scannerOpen.set(false)"
+  />
+}
 @if (guestModalOpen()) {
   <div class="modal-backdrop" role="dialog" aria-modal="true" (click)="closeGuestModal()">
     <div class="modal-sheet" (click)="$event.stopPropagation()">

@@ -16,11 +16,13 @@ export interface NavItem {
 const ALL_NAV_ITEMS: NavItem[] = [
   // ADMIN
   { label: 'Panel Principal', shortLabel: 'Inicio', route: '/admin/dashboard', icon: 'home', roles: ['ADMIN'], mobilePrimary: true },
+  { label: 'Reportes', shortLabel: 'Reportes', route: '/admin/reportes', icon: 'report', roles: ['ADMIN'], mobilePrimary: true },
   { label: 'Solicitudes', shortLabel: 'Solicitudes', route: '/admin/solicitudes', icon: 'inbox', roles: ['ADMIN'], mobilePrimary: true },
   { label: 'Establecimientos', shortLabel: 'Hoteles', route: '/admin/establecimientos', icon: 'building', roles: ['ADMIN'] },
   { label: 'Dependientes', shortLabel: 'Personal', route: '/admin/dependientes', icon: 'users', roles: ['ADMIN'] },
+  { label: 'Administradores', shortLabel: 'Admins', route: '/admin/administradores', icon: 'users', roles: ['ADMIN'] },
   { label: 'Partes Diarias', shortLabel: 'Partes', route: '/partes-diarias', icon: 'list', roles: ['ADMIN'], mobilePrimary: true },
-  { label: 'Resumen Diario', shortLabel: 'Resumen', route: '/partes-diarias/resumen', icon: 'report', roles: ['ADMIN'], mobilePrimary: true },
+  { label: 'Resumen Diario', shortLabel: 'Resumen', route: '/partes-diarias/resumen', icon: 'report', roles: ['ADMIN'] },
   { label: 'Estadísticas Hoteleras', shortLabel: 'Estadíst.', route: '/estadisticas-hoteleras', icon: 'report', roles: ['ADMIN'] },
 
   // GERENTE_PROPIETARIO

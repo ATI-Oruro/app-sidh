@@ -48,6 +48,13 @@ import { FechaBoPipe } from '../../../shared/pipes/fecha-bo.pipe';
         <strong style="font-size: 0.9rem;">Accesos Rápidos</strong>
       </div>
       <div class="quick-grid">
+        <a routerLink="/admin/reportes" class="quick-tile">
+          <div class="tile-head">
+            <strong>Reportes Estadísticos</strong>
+            <span class="tile-arrow">→</span>
+          </div>
+          <span>Gráficos interactivos de afluencia, origen y ocupación.</span>
+        </a>
         <a routerLink="/admin/solicitudes" class="quick-tile">
           <div class="tile-head">
             <strong>Bandeja de Solicitudes</strong>
@@ -55,19 +62,12 @@ import { FechaBoPipe } from '../../../shared/pipes/fecha-bo.pipe';
           </div>
           <span>Aprobar o rechazar altas de gerentes y establecimientos.</span>
         </a>
-        <a routerLink="/partes-diarias" class="quick-tile">
+        <a routerLink="/admin/administradores" class="quick-tile">
           <div class="tile-head">
-            <strong>Partes Diarias</strong>
+            <strong>Administradores</strong>
             <span class="tile-arrow">→</span>
           </div>
-          <span>Consultar y revisar los reportes diarios de hospedaje.</span>
-        </a>
-        <a routerLink="/admin/establecimientos" class="quick-tile">
-          <div class="tile-head">
-            <strong>Establecimientos</strong>
-            <span class="tile-arrow">→</span>
-          </div>
-          <span>Auditar información completa y actualizar registros.</span>
+          <span>Crear y administrar cuentas con rol administrador.</span>
         </a>
       </div>
     </section>
